@@ -1,19 +1,15 @@
 package detect
 
-import (
-	in "03-SecureImage/intake"
-)
+func signatureJPEG(b []byte) Match {
+    for i := 0; i < len(b) && i < len(SOI); i++ {
+        if b[i] != SOI[i] {
+            return MISSMATCH
+        }
+    }
 
-func signatureJPEG(b []byte) (bool, error) {
-	if len(b) < len(SOI) {
-		return false, in.ErrSignatureTooShort
-	}
-	
-	for i := range SOI {
-		if b[i] != SOI[i] {
-			return false, nil
-		}
-	}
+    if len(b) < len(SOI) {
+        return INSUFFIENCET
+    }
 
-	return true, nil
+    return MATCH
 }
