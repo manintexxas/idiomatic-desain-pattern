@@ -5,19 +5,13 @@ import (
 )
 
 func SignatureCheck(b []byte) map[in.ImageFormat]Match {
-    jpeg	:= signatureJPEG(b)
-    png		:= signaturePNG(b)
-    webp	:= signatureWEBP(b)
+    jpeg := signatureJPEG(b)
+    png := signaturePNG(b)
+    webp := signatureWEBP(b)
 
-    results := map[in.ImageFormat]Match {
-        in.FormatJPG:  jpeg,
+    return map[in.ImageFormat]Match{
+        in.FormatJPEG: jpeg,
         in.FormatPNG:  png,
         in.FormatWebP: webp,
     }
-
-    if jpeg == MISSMATCH && png == MISSMATCH && webp == MISSMATCH { 
-		results[in.FormatUnknown] = UNKNOWN
-    }
-
-    return results
 }
