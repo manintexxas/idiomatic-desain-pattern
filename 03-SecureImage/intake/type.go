@@ -3,12 +3,19 @@ package intake
 type (
 	ImageFormat string
 	Status uint8
+
+	FormatList	= [2]ImageFormat
+	Report		= map[string][]error
+)
+
+const (
+	Metadata	= "Metadata Report"
+	Sig			= "Signature Report"
 )
 
 const (
 	FormatUnknown	ImageFormat = ""
 	FormatJPEG		ImageFormat = "jpeg"
-	FormatJPG		ImageFormat = "jpg"
 	FormatPNG		ImageFormat = "png"
 	FormatWebP		ImageFormat = "webp"
 )
