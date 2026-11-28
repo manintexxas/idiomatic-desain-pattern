@@ -40,4 +40,12 @@ var (
 var (
     ErrSignatureTooShort                = errors.New("Signature too short")
     ErrMismatchSignature                = errors.New("Signature format mismatch")
+    ErrSignatureUnknown                 = errors.New("Signature not match any format")
+
+    ErrMatchButDifFormat                = errors.New("Match but different formats")
+    ErrTooMuchInsuffienct               = errors.New("Format doesn't contain any format match")
+    ErrContains2Format                  = errors.New("Signature contains 2 format")
+
+    ErrUnexpectedMatchedFormat          = errors.New("Unexpected matched format")
+    ErrSignatureFallback                = errors.New("Unexpected output")
 )
