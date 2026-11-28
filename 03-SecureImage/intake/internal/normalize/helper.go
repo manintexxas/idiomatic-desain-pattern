@@ -115,8 +115,8 @@ func ParseImageFormat(raw string) in.ImageFormat {
 	case string(in.FormatJPEG):
 		return in.FormatJPEG
 
-	case string(in.FormatJPG):
-		return in.FormatJPG
+	case "jpg":
+		return in.FormatJPEG
 
 	case string(in.FormatPNG):
 		return in.FormatPNG
@@ -129,7 +129,7 @@ func ParseImageFormat(raw string) in.ImageFormat {
 	}
 }
 
-func ValidateMetadataConsistency(mime string, fileName string) ([2]in.ImageFormat, in.Status, error) {
+func ValidateMetadataConsistency(mime string, fileName string) (in.FormatList, in.Status, error) {
 	dotIndex := strings.LastIndexByte(fileName, CharDot)
 	slashIndex := strings.LastIndexByte(mime, CharSlash)
 
@@ -137,16 +137,13 @@ func ValidateMetadataConsistency(mime string, fileName string) ([2]in.ImageForma
 	mimeFmt := ParseImageFormat(mime[slashIndex+1:])
 
 	if fileFmt == in.FormatUnknown || mimeFmt == in.FormatUnknown {
-		return [2]in.ImageFormat{}, in.REJECT, in.ErrMalformedMetadata
+		return in.FormatList{in.FormatUnknown, in.FormatUnknown}, in.REJECT, in.ErrMalformedMetadata
 	}
 
-	if fileFmt == mimeFmt || isSameFamily(fileFmt, mimeFmt) {
-		return [2]in.ImageFormat{fileFmt}, in.PASS, nil
+	if fileFmt == mimeFmt {
+		return in.FormatList{fileFmt}, in.PASS, nil
 	}
 
-	return [2]in.ImageFormat{fileFmt, mimeFmt}, in.FLAG, in.ErrMIMEMismatchFileName
+	return in.FormatList{fileFmt, mimeFmt}, in.FLAG, in.ErrMIMEMismatchFileName
 }
 
-func isSameFamily(a, b in.ImageFormat) bool {
-	return (a == in.FormatJPG && b == in.FormatJPEG) || (a == in.FormatJPEG && b == in.FormatJPG)
-}
