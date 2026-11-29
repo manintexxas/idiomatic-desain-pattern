@@ -43,9 +43,13 @@ var (
     ErrSignatureUnknown                 = errors.New("Signature not match any format")
 
     ErrMatchButDifFormat                = errors.New("Match but different formats")
-    ErrTooMuchInsuffienct               = errors.New("Format doesn't contain any format match")
+    ErrEmptySignature                   = errors.New("Signature is empty")
     ErrContains2Format                  = errors.New("Signature contains 2 format")
 
     ErrUnexpectedMatchedFormat          = errors.New("Unexpected matched format")
     ErrSignatureFallback                = errors.New("Unexpected output")
+)
+
+var (
+    ErrBinaryCorrupt                    = errors.New("Unsupported binary")
 )
