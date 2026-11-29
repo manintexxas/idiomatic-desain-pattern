@@ -4,6 +4,7 @@ import (
 	in "03-SecureImage/intake"
 	de "03-SecureImage/intake/internal/detect"
 	norm "03-SecureImage/intake/internal/normalize"
+	st "03-SecureImage/intake/internal/structural"
 )
 
 
@@ -34,12 +35,12 @@ func ValidateImageMetadata(mime, fileName string) (in.FormatList, in.Status, in.
 }
 
 
-func ValidateSignature(signature []byte, formats in.FormatList, metadataStatus in.Status, report in.Report ) (in.FormatList, in.Status, in.Report) {
+func ValidateSignature(content []byte, formats in.FormatList, metadataStatus in.Status, report in.Report ) (in.ImageFormat, in.Status, in.Report) {
     if metadataStatus == in.REJECT {
-        return in.FormatList{}, in.REJECT, report
+        return in.FormatUnknown, in.REJECT, report
     }
 
-    state := de.SignatureCheck(signature)
+    state := de.SignatureCheck(content)
 
     nextFormats, signatureStatus, signatureErr := de.CheckSignatureInfo(formats, state, metadataStatus)
 
@@ -48,7 +49,7 @@ func ValidateSignature(signature []byte, formats in.FormatList, metadataStatus i
     }
 
     if signatureStatus == in.REJECT {
-        return in.FormatList{}, in.REJECT, report
+        return in.FormatUnknown, in.REJECT, report
     }
 
     if metadataStatus == in.FLAG || signatureStatus == in.FLAG {
@@ -59,5 +60,36 @@ func ValidateSignature(signature []byte, formats in.FormatList, metadataStatus i
         return nextFormats, in.PASS, report
     }
 
-    return in.FormatList{}, in.REJECT, report
+    return in.FormatUnknown, in.REJECT, report
+}
+
+func ValidateStuctur(content []byte, format in.ImageFormat, status in.Status, report in.Report) (in.ImageFormat, in.Status, in.Report, st.ImageFacts) {
+	if status == in.REJECT {
+		return in.FormatUnknown, in.REJECT, report, st.ImageFacts{}
+	}
+
+	var de st.DecodeConfig
+
+	switch format {
+	case in.FormatJPEG:
+		de = st.DecodeConfigFunc(st.DecodeJPEG)
+
+	case in.FormatPNG:
+		de = st.DecodeConfigFunc(st.DecodePNG)
+
+	case in.FormatWebP:
+		de = st.DecodeConfigFunc(st.DecodeWebP)
+
+	default:
+		report[in.Dec] = append(report[in.Dec], in.ErrUnsupportedFormat)
+    	return in.FormatUnknown, in.REJECT, report, st.ImageFacts{}
+	}
+
+	fact, err := de.Decode(content)
+	if err != nil {
+		report[in.Dec] = append(report[in.Dec], in.ErrBinaryCorrupt)
+		return in.FormatUnknown, in.REJECT, report, st.ImageFacts{}
+	}
+
+	return format, in.PASS, report, fact
 }
