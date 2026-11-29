@@ -63,7 +63,7 @@ func ValidateSignature(content []byte, formats in.FormatList, metadataStatus in.
     return in.FormatUnknown, in.REJECT, report
 }
 
-func ValidateStuctur(content []byte, format in.ImageFormat, status in.Status, report in.Report) (in.ImageFormat, in.Status, in.Report, st.ImageFacts) {
+func ValidatePreflight(content []byte, format in.ImageFormat, status in.Status, report in.Report) (in.ImageFormat, in.Status, in.Report, st.ImageFacts) {
 	if status == in.REJECT {
 		return in.FormatUnknown, in.REJECT, report, st.ImageFacts{}
 	}
