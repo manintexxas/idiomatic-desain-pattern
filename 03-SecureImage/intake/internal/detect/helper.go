@@ -4,76 +4,69 @@ import (
 	in "03-SecureImage/intake"
 )
 
+func CheckSignatureInfo(format in.FormatList, state map[in.ImageFormat]Match, metadataStatus in.Status) (in.ImageFormat, in.Status, error) {
+	expected1 := format[0]
+	var expected2 in.ImageFormat
 
-func CheckSignatureInfo( format in.FormatList, state map[in.ImageFormat]Match, metadataStatus in.Status,) (in.FormatList, in.Status, error) {
-    expected1 := format[0]
-    var expected2 in.ImageFormat
+	if metadataStatus == in.FLAG {
+		expected2 = format[1]
+	}
 
-    if metadataStatus == in.FLAG {
-        expected2 = format[1]
-    }
+	supportedFormats := [...]in.ImageFormat{
+		in.FormatJPEG,
+		in.FormatPNG,
+		in.FormatWebP,
+	}
 
-    supportedFormats := [...]in.ImageFormat{
-        in.FormatJPEG,
-        in.FormatPNG,
-        in.FormatWebP,
-    }
+	insufficientCount := 0
 
-    insufficientCount := 0
+	matchedFormat := in.FormatUnknown
+	matchedExpected := false
+	allMismatch := true
 
-    insufficientFormats := in.FormatList{}
-    matchedFormat := in.FormatUnknown
-    matchedExpected := false
-    allMismatch := true
+	for _, detected := range supportedFormats {
+		result, exists := state[detected]
 
-    for _, detected := range supportedFormats {
-        result, exists := state[detected]
+		if !exists {
+			allMismatch = false
+			continue
+		}
 
-        if !exists {
-            allMismatch = false
-            continue
-        }
+		if result != MISSMATCH {
+			allMismatch = false
+		}
 
-        if result != MISSMATCH {
-            allMismatch = false
-        }
+		switch result {
+		case MATCH:
+			matchedFormat = detected
 
-        switch result {
-        case MATCH:
-            matchedFormat = detected
+			matchedExpected = detected == expected1 || (expected2 != in.FormatUnknown && detected == expected2)
 
-            matchedExpected = detected == expected1 || (expected2 != in.FormatUnknown && detected == expected2)
+		case INSUFFIENCET:
+			insufficientCount++
 
-        case INSUFFIENCET:
-            insufficientCount++
+        case MISSMATCH:
 
-            if insufficientCount == len(supportedFormats) {
-                return format, in.FLAG, in.ErrTooMuchInsuffienct
+        default:
+            return in.FormatUnknown, in.REJECT, in.ErrUnsupportedFormat
+		}
+	}
 
-            }
+	if matchedFormat != in.FormatUnknown {
+		if matchedExpected {
+			return matchedFormat, in.PASS, nil
+		}
 
-            insufficientFormats[insufficientCount-1] = detected
-
-        }
-    }
-
-    if matchedFormat != in.FormatUnknown {
-        match := in.FormatList{matchedFormat}
-
-        if matchedExpected {
-            return match, in.PASS, nil
-        }
-
-        return match, in.FLAG, in.ErrMatchButDifFormat
-    }
-
-    if allMismatch {
-        return in.FormatList{}, in.REJECT, in.ErrSignatureUnknown
-    }
+		return matchedFormat, in.FLAG, in.ErrMatchButDifFormat
+	}
 
     if insufficientCount > 0 {
-    return insufficientFormats, in.FLAG, in.ErrTooMuchInsuffienct
+        return in.FormatUnknown, in.REJECT, in.ErrSignatureTooShort
     }
 
-    return format, in.FLAG, in.ErrSignatureFallback
+	if allMismatch {
+		return in.FormatUnknown, in.REJECT, in.ErrSignatureUnknown
+	}
+
+	return in.FormatUnknown, in.REJECT, in.ErrSignatureFallback
 }
