@@ -18,10 +18,6 @@ func DecodeJPEG(content []byte) (ImageFacts, error) {
         return ImageFacts{}, err
     }
 
-    if err := pixelCheck(config.Height, config.Width); err != nil{
-        return ImageFacts{}, err
-    }
-
     return ImageFacts{
         Width:  config.Width,
         Height: config.Height,
@@ -34,10 +30,6 @@ func DecodePNG(content []byte) (ImageFacts, error) {
         return ImageFacts{}, err
     }
 
-    if err := pixelCheck(config.Height, config.Width); err != nil{
-        return ImageFacts{}, err
-    }
-
     return ImageFacts{
         Width:  config.Width,
         Height: config.Height,
@@ -47,10 +39,6 @@ func DecodePNG(content []byte) (ImageFacts, error) {
 func DecodeWebP(content []byte) (ImageFacts, error) {
     config, err := webp.DecodeConfig(bytes.NewReader(content))
     if err != nil {
-        return ImageFacts{}, err
-    }
-
-    if err := pixelCheck(config.Height, config.Width); err != nil{
         return ImageFacts{}, err
     }
 
