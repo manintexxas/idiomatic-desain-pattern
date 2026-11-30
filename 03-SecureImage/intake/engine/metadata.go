@@ -63,33 +63,49 @@ func ValidateSignature(content []byte, formats in.FormatList, metadataStatus in.
     return in.FormatUnknown, in.REJECT, report
 }
 
+
 func ValidatePreflight(content []byte, format in.ImageFormat, status in.Status, report in.Report) (in.ImageFormat, in.Status, in.Report, st.ImageFacts) {
-	if status == in.REJECT {
-		return in.FormatUnknown, in.REJECT, report, st.ImageFacts{}
-	}
 
-	var de st.DecodeConfig
+    if status == in.REJECT {
+        return in.FormatUnknown, in.REJECT, report, st.ImageFacts{}
+    }
 
-	switch format {
-	case in.FormatJPEG:
-		de = st.DecodeConfigFunc(st.DecodeJPEG)
+    if report == nil {
+        report = make(in.Report)
+    }
 
-	case in.FormatPNG:
-		de = st.DecodeConfigFunc(st.DecodePNG)
+    var de st.DecodeConfig
 
-	case in.FormatWebP:
-		de = st.DecodeConfigFunc(st.DecodeWebP)
+    switch format {
+    case in.FormatJPEG:
+        de = st.DecodeConfigFunc(st.DecodeJPEG)
 
-	default:
-		report[in.Dec] = append(report[in.Dec], in.ErrUnsupportedFormat)
-    	return in.FormatUnknown, in.REJECT, report, st.ImageFacts{}
-	}
+    case in.FormatPNG:
+        de = st.DecodeConfigFunc(st.DecodePNG)
 
-	fact, err := de.Decode(content)
-	if err != nil {
-		report[in.Dec] = append(report[in.Dec], in.ErrBinaryCorrupt)
-		return in.FormatUnknown, in.REJECT, report, st.ImageFacts{}
-	}
+    case in.FormatWebP:
+        de = st.DecodeConfigFunc(st.DecodeWebP)
 
-	return format, in.PASS, report, fact
+    default:
+        report[in.Dec] = append(report[in.Dec], in.ErrUnsupportedFormat)
+        return format, in.REJECT, report, st.ImageFacts{}
+    }
+
+    fact, err := de.Decode(content)
+    if err != nil {
+        report[in.Dec] = append(report[in.Dec], in.ErrBinaryCorrupt)
+        return format, in.REJECT, report, st.ImageFacts{}
+    }
+
+    pixelReport := st.PixelCheck(fact.Width, fact.Height)
+
+    for key, findings := range pixelReport {
+        report[key] = append(report[key], findings...)
+    }
+
+    if len(pixelReport) > 0 {
+        return format, in.REJECT, report, st.ImageFacts{}
+    }
+
+    return format, in.PASS, report, fact
 }
