@@ -2,26 +2,28 @@ package structural
 
 import in "03-SecureImage/intake"
 
-func pixelCheck(width, height int) error {
-	if width < 0 {
-		return in.ErrWidthUnderFlow
+func PixelCheck(width, height int) in.Report {
+	report := in.Report{}
+
+	if width <= 0 {
+		report[in.Dec] = append(report[in.Dec], in.ErrWidthUnderFlow)
 	}
 
-	if height < 0 {
-		return in.ErrHeigthUnderFlow
+	if height <= 0 {
+		report[in.Dec] = append(report[in.Dec], in.ErrHeigthUnderFlow)
 	}
 
 	if width > MAX_WIDTH {
-		return in.ErrWIdthOverFlow
+		report[in.Dec] = append(report[in.Dec], in.ErrWIdthOverFlow)
 	}
 
 	if height > MAX_HEIGHT {
-		return in.ErrHeightOverFlow
+		report[in.Dec] = append(report[in.Dec], in.ErrHeightOverFlow)
 	}
 
-	if width * height > MAX_PIXEL {
-		return in.ErrPixelOverFlow
+	if width > 0 && height > 0 && width > MAX_PIXEL/height {
+		report[in.Dec] = append(report[in.Dec], in.ErrPixelOverFlow)
 	}
 
-	return nil
+	return report
 }
