@@ -25,11 +25,9 @@ var (
 
     ErrInvalidConfig 					= errors.New("Configuration is invalid")
 
-    ErrEmptyPayload 					= errors.New("Payload is empty")
     ErrUnsupportedFormat 				= errors.New("Unsupported format")
     ErrFileTooLarge 					= errors.New("File exceeds maximum size")
     ErrHeaderTooShort 					= errors.New("Signature is too short")
-    ErrImagePixelLimitExceeded 			= errors.New("Image pixel limit exceeded")
     ErrDecodeFailed 					= errors.New("Image decoding failed")
 
     ErrBatchLimitExceeded 				= errors.New("Batch exceeds maximum file count")
@@ -52,4 +50,22 @@ var (
 
 var (
     ErrBinaryCorrupt                    = errors.New("Unsupported binary")
+    ErrWidthUnderFlow                   = errors.New("Width must greater than 0")
+    ErrHeigthUnderFlow                  = errors.New("Heigth must greater than 0")
+    ErrWIdthOverFlow                    = errors.New("Width maximum exceed")
+    ErrHeightOverFlow                   = errors.New("Heigth maximum exceed")
+    ErrPixelOverFlow                    = errors.New("Pixel maximum exceed")
+)
+
+var (
+    ErrDenominatorZero                  = errors.New("Invalid rational denominator")
+    ErrInvalidRational                  = errors.New("Invalid retional value")
+
+    ErrInvalidLongCoordinate            = errors.New("Longitude coordinate limit exceed")
+    ErrInvalidLatCoordinate             = errors.New("Latitude coordinate limit exceed")
+    ErrInvalidLong                      = errors.New("Longitude contains nil value")
+    ErrInvalidLat                       = errors.New("Latitude contains nil value")
+    ErrReferenceInvalid                 = errors.New("Reference invalid")
+
+    ErrDMSFallback                      = errors.New("Unexpected error")
 )
