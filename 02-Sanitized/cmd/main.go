@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	app "02-Sanitized/app"
-	model "02-Sanitized/model"
+	app "github.com/manintexxas/idiomatic-desain-pattern/02-Sanitized/app"
+	model "github.com/manintexxas/idiomatic-desain-pattern/02-Sanitized/model"
 )
 
 const (
