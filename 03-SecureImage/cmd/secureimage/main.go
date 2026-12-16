@@ -32,9 +32,12 @@ func run(args []string) error {
 	flags := flag.NewFlagSet("secureimage", flag.ContinueOnError)
 	flags.SetOutput(os.Stderr)
 
-	inputPath := flags.String("input", "", "path to the image to inspect")
-	outputPath := flags.String("output", "", "metadata JSON output path; use - for stdout")
+	inputPath := flags.String("input", "", "path to the image to inspect and sanitize")
+	metadataPath := flags.String("output", "", "metadata JSON output path; use - for stdout")
+	imagePath := flags.String("image-output", "", "sanitized image output path")
 	allTags := flags.Bool("all-tags", false, "include raw tags from all EXIF directories")
+	jpegQuality := flags.Int("jpeg-quality", 90, "JPEG output quality (1-100)")
+	force := flags.Bool("force", false, "allow replacing existing output files")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -43,6 +46,9 @@ func run(args []string) error {
 	}
 	if flags.NArg() != 0 {
 		return errors.New("unexpected positional arguments")
+	}
+	if *jpegQuality < 1 || *jpegQuality > 100 {
+		return errors.New("JPEG quality must be between 1 and 100")
 	}
 
 	file, err := os.Open(*inputPath)
@@ -83,40 +89,130 @@ func run(args []string) error {
 	default:
 		return fmt.Errorf("unsupported image format %q", detected)
 	}
+	_ = config // ProcessImage repeats the bounded preflight before full decoding.
 
-	_, status, findings, facts := engine.ValidatePreflight(content, format, intake.PASS, make(intake.Report))
-	if status != intake.PASS {
-		return fmt.Errorf("image preflight rejected: %v", findings)
+	processed, err := engine.ProcessImage(content, format, engine.ProcessOptions{
+		IncludeRawTags: *allTags,
+		JPEGQuality: *jpegQuality,
+	})
+	if err != nil {
+		return fmt.Errorf("image processing failed: %w", err)
 	}
-	if facts.Width != config.Width || facts.Height != config.Height {
-		return errors.New("image preflight returned inconsistent dimensions")
+	processed.Report.Input.FileName = filepath.Base(*inputPath)
+
+	if *imagePath == "" {
+		*imagePath = strings.TrimSuffix(*inputPath, filepath.Ext(*inputPath)) + ".sanitized" + processed.Extension
+	}
+	if *metadataPath == "" {
+		*metadataPath = strings.TrimSuffix(*inputPath, filepath.Ext(*inputPath)) + ".metadata.json"
 	}
 
-	report := engine.ExtractImageMetadata(content, format, *allTags)
-	report.Input.FileName = filepath.Base(*inputPath)
-
-	if *outputPath == "" {
-		*outputPath = strings.TrimSuffix(*inputPath, filepath.Ext(*inputPath)) + ".metadata.json"
+	if err := validateOutputPaths(*inputPath, *imagePath, *metadataPath); err != nil {
+		return err
 	}
-	var destination io.Writer = os.Stdout
-	var outputFile *os.File
-	if *outputPath != "-" {
-		outputFile, err = os.Create(*outputPath)
-		if err != nil {
-			return fmt.Errorf("create metadata output: %w", err)
+
+	reportBytes, err := marshalReport(processed.Report)
+	if err != nil {
+		return fmt.Errorf("encode metadata report: %w", err)
+	}
+
+	if err := writeOutputAtomic(*imagePath, processed.Content, *force); err != nil {
+		return fmt.Errorf("write sanitized image: %w", err)
+	}
+	if *metadataPath == "-" {
+		if _, err := os.Stdout.Write(reportBytes); err != nil {
+			_ = os.Remove(*imagePath)
+			return fmt.Errorf("write metadata report to stdout: %w", err)
 		}
-		defer outputFile.Close()
-		destination = outputFile
+	} else if err := writeOutputAtomic(*metadataPath, reportBytes, *force); err != nil {
+		if !*force {
+			_ = os.Remove(*imagePath)
+		}
+		return fmt.Errorf("write metadata report: %w", err)
 	}
 
-	encoder := json.NewEncoder(destination)
+	fmt.Fprintf(os.Stderr, "sanitized image: %s\n", *imagePath)
+	if *metadataPath != "-" {
+		fmt.Fprintf(os.Stderr, "metadata report: %s\n", *metadataPath)
+	}
+	return nil
+}
+
+func marshalReport(report any) ([]byte, error) {
+	var output bytes.Buffer
+	encoder := json.NewEncoder(&output)
 	encoder.SetIndent("", "  ")
 	encoder.SetEscapeHTML(false)
 	if err := encoder.Encode(report); err != nil {
-		return fmt.Errorf("write metadata JSON: %w", err)
+		return nil, err
 	}
-	if outputFile != nil {
-		fmt.Fprintf(os.Stderr, "metadata written: %s\n", *outputPath)
+	return output.Bytes(), nil
+}
+
+func validateOutputPaths(inputPath, imagePath, metadataPath string) error {
+	inputAbs, err := filepath.Abs(inputPath)
+	if err != nil {
+		return fmt.Errorf("resolve input path: %w", err)
+	}
+	imageAbs, err := filepath.Abs(imagePath)
+	if err != nil {
+		return fmt.Errorf("resolve image output path: %w", err)
+	}
+	if samePath(inputAbs, imageAbs) {
+		return errors.New("sanitized image output must not overwrite the source image")
+	}
+	if metadataPath == "-" {
+		return nil
+	}
+	metadataAbs, err := filepath.Abs(metadataPath)
+	if err != nil {
+		return fmt.Errorf("resolve metadata output path: %w", err)
+	}
+	if samePath(inputAbs, metadataAbs) {
+		return errors.New("metadata output must not overwrite the source image")
+	}
+	if samePath(imageAbs, metadataAbs) {
+		return errors.New("image and metadata outputs must use different paths")
 	}
 	return nil
+}
+
+func samePath(left, right string) bool {
+	return filepath.Clean(left) == filepath.Clean(right)
+}
+
+func writeOutputAtomic(path string, content []byte, overwrite bool) error {
+	directory := filepath.Dir(path)
+	temporary, err := os.CreateTemp(directory, ".secureimage-*")
+	if err != nil {
+		return err
+	}
+	temporaryPath := temporary.Name()
+	defer os.Remove(temporaryPath)
+
+	if err := temporary.Chmod(0o600); err != nil {
+		_ = temporary.Close()
+		return err
+	}
+	if _, err := temporary.Write(content); err != nil {
+		_ = temporary.Close()
+		return err
+	}
+	if err := temporary.Sync(); err != nil {
+		_ = temporary.Close()
+		return err
+	}
+	if err := temporary.Close(); err != nil {
+		return err
+	}
+
+	if overwrite {
+		return os.Rename(temporaryPath, path)
+	}
+	// Linking a same-directory temporary file publishes atomically without replacing
+	// an existing path, avoiding an overwrite race between Stat and Rename.
+	if err := os.Link(temporaryPath, path); err != nil {
+		return err
+	}
+	return os.Remove(temporaryPath)
 }

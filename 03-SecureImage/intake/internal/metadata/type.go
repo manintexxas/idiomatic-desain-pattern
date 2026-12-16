@@ -25,6 +25,7 @@ type MetadataReport struct {
 	Metadata      ExtractedMetadata `json:"metadata"`
 	RawTags       []RawTag          `json:"raw_tags,omitempty"`
 	Findings      []MetadataFinding `json:"findings,omitempty"`
+	Processing    *ProcessingReport `json:"processing,omitempty"`
 }
 
 type ExtractedMetadata struct {
@@ -116,6 +117,20 @@ type MetadataFinding struct {
 	Field    string           `json:"field"`
 	Sources  []MetadataSource `json:"sources,omitempty"`
 	Message  string           `json:"message"`
+}
+
+type ProcessingReport struct {
+	DecodeState       string `json:"decode_state"`
+	OrientationValue  uint16 `json:"orientation_value"`
+	OrientationState  string `json:"orientation_state"`
+	ReencodeState     string `json:"reencode_state"`
+	SanitizationState string `json:"sanitization_state"`
+	VerificationState string `json:"verification_state"`
+	OutputFormat      string `json:"output_format"`
+	OutputWidth       int    `json:"output_width"`
+	OutputHeight      int    `json:"output_height"`
+	OutputSizeBytes   int64  `json:"output_size_bytes"`
+	OutputSHA256      string `json:"output_sha256"`
 }
 
 type Options struct {
