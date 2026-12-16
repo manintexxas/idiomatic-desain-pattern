@@ -113,6 +113,7 @@ func makeGPSJPEGFixture(t *testing.T) []byte {
 		testASCII(0x0010, "T"),
 		testRational(0x0011, 1275, 10),
 		testASCII(0x0012, "WGS-84"),
+		testASCII(0x001D, "2026:12:16"),
 		testRational(0x001F, 12, 1),
 	}
 	tiff := buildTestTIFF(ifd0, gps)
