@@ -1,6 +1,6 @@
 package structural
 
-import in "03-SecureImage/intake"
+import in "github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake"
 
 func PixelCheck(width, height int) in.Report {
 	report := in.Report{}

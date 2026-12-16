@@ -1,7 +1,7 @@
 package detect
 
 import (
-	in "03-SecureImage/intake"
+	in "github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake"
 )
 
 func CheckSignatureInfo(format in.FormatList, state map[in.ImageFormat]Match, metadataStatus in.Status) (in.ImageFormat, in.Status, error) {

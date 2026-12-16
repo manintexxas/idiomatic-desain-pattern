@@ -1,10 +1,10 @@
 package engine
 
 import (
-	in "03-SecureImage/intake"
-	de "03-SecureImage/intake/internal/detect"
-	norm "03-SecureImage/intake/internal/normalize"
-	st "03-SecureImage/intake/internal/structural"
+	in "github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake"
+	de "github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake/internal/detect"
+	norm "github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake/internal/normalize"
+	st "github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake/internal/structural"
 )
 
 

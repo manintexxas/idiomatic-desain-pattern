@@ -14,8 +14,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"03-SecureImage/intake"
-	"03-SecureImage/intake/engine"
+	"github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake"
+	"github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake/engine"
 	_ "golang.org/x/image/webp"
 )
 

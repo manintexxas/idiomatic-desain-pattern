@@ -1,7 +1,7 @@
 package normalize
 
 import (
-	in "03-SecureImage/intake"
+	in "github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake"
 	"strings"
 )
 

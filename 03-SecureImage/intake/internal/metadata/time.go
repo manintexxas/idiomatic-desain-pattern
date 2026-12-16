@@ -1,7 +1,7 @@
 package metadata
 
 import (
-	in "03-SecureImage/intake"
+	in "github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake"
 	"strconv"
 	"strings"
 	"time"

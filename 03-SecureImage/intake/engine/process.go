@@ -11,8 +11,8 @@ import (
 	"image/jpeg"
 	"image/png"
 
-	in "03-SecureImage/intake"
-	md "03-SecureImage/intake/internal/metadata"
+	in "github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake"
+	md "github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake/internal/metadata"
 	exiflib "github.com/jotadrilo/exif"
 	_ "golang.org/x/image/webp"
 )

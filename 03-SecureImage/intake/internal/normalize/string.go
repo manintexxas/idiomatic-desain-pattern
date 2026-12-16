@@ -2,7 +2,7 @@ package normalize
 
 import (
 		"strings"
-		in "03-SecureImage/intake"
+		in "github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake"
 )
 
 func trims(s string) string {

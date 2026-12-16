@@ -1,8 +1,9 @@
 package engine
 
 import (
-	in "03-SecureImage/intake"
-	md "03-SecureImage/intake/internal/metadata"
+	in "github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake"
+	de "github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake/internal/detect"
+	md "github.com/manintexxas/idiomatic-desain-pattern/03-SecureImage/intake/internal/metadata"
 )
 
 // ExtractImageMetadata reads source metadata. It never modifies the supplied image bytes.
@@ -12,4 +13,26 @@ func ExtractImageMetadata(content []byte, format in.ImageFormat, includeRawTags 
 		ExtractGPS: true,
 		IncludeRawTags: includeRawTags,
 	})
+}
+
+
+// DetectImageFormat detects a supported format from its binary signature.
+// It does not replace structural validation or full image decoding.
+func DetectImageFormat(content []byte) in.ImageFormat {
+	matches := de.SignatureCheck(content)
+	var detected in.ImageFormat
+	for _, candidate := range []in.ImageFormat{
+		in.FormatJPEG,
+		in.FormatPNG,
+		in.FormatWebP,
+	} {
+		if matches[candidate] != de.MATCH {
+			continue
+		}
+		if detected != in.FormatUnknown {
+			return in.FormatUnknown
+		}
+		detected = candidate
+	}
+	return detected
 }
