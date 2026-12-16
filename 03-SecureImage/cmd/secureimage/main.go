@@ -16,7 +16,6 @@ import (
 
 	"03-SecureImage/intake"
 	"03-SecureImage/intake/engine"
-	md "03-SecureImage/intake/internal/metadata"
 	_ "golang.org/x/image/webp"
 )
 
@@ -93,9 +92,7 @@ func run(args []string) error {
 		return errors.New("image preflight returned inconsistent dimensions")
 	}
 
-	report := engine.ExtractImageMetadata(content, format, md.Options{
-		ExtractGPS: true, IncludeRawTags: *allTags,
-	})
+	report := engine.ExtractImageMetadata(content, format, *allTags)
 	report.Input.FileName = filepath.Base(*inputPath)
 
 	if *outputPath == "" {

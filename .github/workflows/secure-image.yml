@@ -21,9 +21,16 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: 03-SecureImage/go.mod
-      - name: Download dependencies
+      - name: Tidy dependencies and print module checksums
         working-directory: 03-SecureImage
-        run: go mod download
+        run: |
+          go mod tidy
+          echo "SECUREIMAGE_GO_MOD_BEGIN"
+          cat go.mod
+          echo "SECUREIMAGE_GO_MOD_END"
+          echo "SECUREIMAGE_GO_SUM_BEGIN"
+          cat go.sum
+          echo "SECUREIMAGE_GO_SUM_END"
       - name: Run tests
         working-directory: 03-SecureImage
         run: go test ./...

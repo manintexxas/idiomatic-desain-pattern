@@ -6,6 +6,10 @@ import (
 )
 
 // ExtractImageMetadata reads source metadata. It never modifies the supplied image bytes.
-func ExtractImageMetadata(content []byte, format in.ImageFormat, options md.Options) md.MetadataReport {
-	return md.ExtractEXIF(content, string(format), options)
+// GPS extraction is always enabled because location evidence is a core SecureImage output.
+func ExtractImageMetadata(content []byte, format in.ImageFormat, includeRawTags bool) md.MetadataReport {
+	return md.ExtractEXIF(content, string(format), md.Options{
+		ExtractGPS: true,
+		IncludeRawTags: includeRawTags,
+	})
 }
