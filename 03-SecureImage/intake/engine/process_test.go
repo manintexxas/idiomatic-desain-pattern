@@ -131,7 +131,7 @@ func makeEXIFOrientationTIFF(orientation uint16) []byte {
 }
 
 func addJPEGEXIFSegment(jpegBytes, tiff []byte) []byte {
-	payload := append([]byte("Exif\\x00\\x00"), tiff...)
+	payload := append([]byte("Exif\x00\x00"), tiff...)
 	segment := []byte{0xff, 0xe1}
 	segment = binary.BigEndian.AppendUint16(segment, uint16(len(payload)+2))
 	segment = append(segment, payload...)
