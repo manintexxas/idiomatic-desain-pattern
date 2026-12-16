@@ -3,6 +3,8 @@ package engine
 import (
 	"bytes"
 	"errors"
+	"encoding/binary"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -113,6 +115,56 @@ func TestProcessJPEGReencodesAndStripsEXIF(t *testing.T) {
 	}
 	if _, err := exiflib.Parse(result.Content); !errors.Is(err, exiflib.ErrNoExif) {
 		t.Fatalf("expected JPEG output without EXIF, got %v", err)
+	}
+}
+
+
+func makeEXIFOrientationTIFF(orientation uint16) []byte {
+	tiff := []byte{'I', 'I', 42, 0, 8, 0, 0, 0}
+	tiff = binary.LittleEndian.AppendUint16(tiff, 1)
+	tiff = binary.LittleEndian.AppendUint16(tiff, 0x0112)
+	tiff = binary.LittleEndian.AppendUint16(tiff, 3)
+	tiff = binary.LittleEndian.AppendUint32(tiff, 1)
+	tiff = binary.LittleEndian.AppendUint16(tiff, orientation)
+	tiff = append(tiff, 0, 0)
+	tiff = append(tiff, 0, 0, 0, 0)
+	return tiff
+}
+
+func addPNGEXIFChunk(pngBytes, tiff []byte) []byte {
+	chunkData := append([]byte("eXIf"), tiff...)
+	chunk := binary.BigEndian.AppendUint32(nil, uint32(len(chunkData)))
+	chunk = append(chunk, chunkData...)
+	chunk = binary.BigEndian.AppendUint32(chunk, crc32.ChecksumIEEE(chunkData))
+
+	const afterIHDR = 8 + 12 + 13
+	output := append([]byte(nil), pngBytes[:afterIHDR]...)
+	output = append(output, chunk...)
+	return append(output, pngBytes[afterIHDR:]...)
+}
+
+func TestProcessPNGAppliesEmbeddedEXIFOrientation(t *testing.T) {
+	var input bytes.Buffer
+	if err := png.Encode(&input, makeOrientationFixture()); err != nil {
+		t.Fatal(err)
+	}
+	source := addPNGEXIFChunk(input.Bytes(), makeEXIFOrientationTIFF(6))
+
+	result, err := ProcessImage(source, in.FormatPNG, ProcessOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Report.Processing == nil {
+		t.Fatal("missing processing report")
+	}
+	if result.Report.Processing.OrientationValue != 6 {
+		t.Fatalf("reported orientation %d, want 6", result.Report.Processing.OrientationValue)
+	}
+	if result.Report.Processing.OutputWidth != 3 || result.Report.Processing.OutputHeight != 2 {
+		t.Fatalf("orientation was not applied: output is %dx%d", result.Report.Processing.OutputWidth, result.Report.Processing.OutputHeight)
+	}
+	if _, err := exiflib.Parse(result.Content); !errors.Is(err, exiflib.ErrNoExif) {
+		t.Fatalf("sanitized output still contains EXIF: %v", err)
 	}
 }
 

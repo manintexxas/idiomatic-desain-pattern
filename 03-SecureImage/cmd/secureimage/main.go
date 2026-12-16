@@ -79,7 +79,7 @@ func run(args []string) error {
 		return fmt.Errorf("input exceeds %d bytes", maxInputBytes)
 	}
 
-	config, detected, err := image.DecodeConfig(bytes.NewReader(content))
+	_, detected, err := image.DecodeConfig(bytes.NewReader(content))
 	if err != nil {
 		return fmt.Errorf("image preflight failed: %w", err)
 	}
@@ -89,7 +89,7 @@ func run(args []string) error {
 	default:
 		return fmt.Errorf("unsupported image format %q", detected)
 	}
-	_ = config // ProcessImage repeats the bounded preflight before full decoding.
+	// ProcessImage repeats the bounded preflight before full decoding.
 
 	processed, err := engine.ProcessImage(content, format, engine.ProcessOptions{
 		IncludeRawTags: *allTags,
@@ -121,7 +121,9 @@ func run(args []string) error {
 	}
 	if *metadataPath == "-" {
 		if _, err := os.Stdout.Write(reportBytes); err != nil {
-			_ = os.Remove(*imagePath)
+			if !*force {
+				_ = os.Remove(*imagePath)
+			}
 			return fmt.Errorf("write metadata report to stdout: %w", err)
 		}
 	} else if err := writeOutputAtomic(*metadataPath, reportBytes, *force); err != nil {
