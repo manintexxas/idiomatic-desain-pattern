@@ -85,6 +85,11 @@ func extractGPS(parsed exiflib.Exif, report *MetadataReport) (GPSObservation, bo
 	obs.Timestamp = readGPSTimestamp(tags[0x001D], tags[0x0007], report, &obs)
 	obs.Satellites = readASCIIPointer(tags[0x0008], "satellites", report, &obs)
 	obs.Status = readASCIIPointer(tags[0x0009], "status", report, &obs)
+	if obs.Status != nil && strings.EqualFold(strings.TrimSpace(*obs.Status), "V") {
+		obs.PositionState = FieldInvalid
+		obs.State = FieldPartial
+		appendFinding(report, "GPS_FIX_VOID", "GPS_STATUS", SeverityWarning, errors.New("GPSStatus marks the measurement as void"))
+	}
 	obs.MeasureMode = readASCIIPointer(tags[0x000A], "measure_mode", report, &obs)
 	obs.DOP = readRationalFloatPointer(tags[0x000B], "dop", report, &obs)
 	obs.Speed = readMeasure(tags[0x000D], tags[0x000C], "speed", report, &obs)
@@ -191,7 +196,7 @@ func readAltitude(valueTag, refTag exiflib.Tag, report *MetadataReport, obs *GPS
 		return &value, stringPointer("below_sea_level")
 	default:
 		obs.FieldStates["altitude"] = FieldInvalid
-		appendFinding(report, "GPS_ALTITUDE_REFERENCE_INVALID", "GPS_ALTITUDE_REF", errors.New("altitude reference must be 0 or 1"))
+		appendFinding(report, "GPS_ALTITUDE_REFERENCE_INVALID", "GPS_ALTITUDE_REF", SeverityWarning, errors.New("altitude reference must be 0 or 1"))
 		return nil, nil
 	}
 }
@@ -200,7 +205,7 @@ func readGPSTimestamp(dateTag, timeTag exiflib.Tag, report *MetadataReport, obs 
 	if !dateTag.Valid() && !timeTag.Valid() { obs.FieldStates["timestamp"] = FieldAbsent; return nil }
 	if !dateTag.Valid() || !timeTag.Valid() {
 		obs.FieldStates["timestamp"] = FieldPartial
-		appendFinding(report, "GPS_TIMESTAMP_INCOMPLETE", "GPS_TIMESTAMP", errors.New("GPS date and time must both be present"))
+		appendFinding(report, "GPS_TIMESTAMP_INCOMPLETE", "GPS_TIMESTAMP", SeverityWarning, errors.New("GPS date and time must both be present"))
 		return nil
 	}
 	dateValue, err := dateTag.Text()
@@ -270,9 +275,9 @@ func readRationalFloatPointer(tag exiflib.Tag, field string, report *MetadataRep
 func readMeasure(valueTag, refTag exiflib.Tag, field string, report *MetadataReport, obs *GPSObservation) *GPSMeasureObservation {
 	if !valueTag.Valid() { obs.FieldStates[field] = FieldAbsent; return nil }
 	value, err := rationalValue(valueTag, 0)
-	if err != nil || value < 0 {
+	if err != nil || value < 0 || ((field == "track" || field == "image_direction" || field == "destination_bearing") && value >= 360) {
 		obs.FieldStates[field] = FieldInvalid
-		appendFinding(report, "GPS_"+strings.ToUpper(field)+"_INVALID", field, SeverityWarning, errOr(err, errors.New("measurement must not be negative")))
+		appendFinding(report, "GPS_"+strings.ToUpper(field)+"_INVALID", field, SeverityWarning, errOr(err, errors.New("measurement is outside its valid range")))
 		return nil
 	}
 	reference := ""
