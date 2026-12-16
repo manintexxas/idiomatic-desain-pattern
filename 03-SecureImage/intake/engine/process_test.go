@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"encoding/binary"
-	"hash/crc32"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -131,26 +130,25 @@ func makeEXIFOrientationTIFF(orientation uint16) []byte {
 	return tiff
 }
 
-func addPNGEXIFChunk(pngBytes, tiff []byte) []byte {
-	chunkData := append([]byte("eXIf"), tiff...)
-	chunk := binary.BigEndian.AppendUint32(nil, uint32(len(chunkData)))
-	chunk = append(chunk, chunkData...)
-	chunk = binary.BigEndian.AppendUint32(chunk, crc32.ChecksumIEEE(chunkData))
+func addJPEGEXIFSegment(jpegBytes, tiff []byte) []byte {
+	payload := append([]byte("Exif\\x00\\x00"), tiff...)
+	segment := []byte{0xff, 0xe1}
+	segment = binary.BigEndian.AppendUint16(segment, uint16(len(payload)+2))
+	segment = append(segment, payload...)
 
-	const afterIHDR = 8 + 12 + 13
-	output := append([]byte(nil), pngBytes[:afterIHDR]...)
-	output = append(output, chunk...)
-	return append(output, pngBytes[afterIHDR:]...)
+	output := append([]byte(nil), jpegBytes[:2]...)
+	output = append(output, segment...)
+	return append(output, jpegBytes[2:]...)
 }
 
-func TestProcessPNGAppliesEmbeddedEXIFOrientation(t *testing.T) {
+func TestProcessJPEGAppliesEmbeddedEXIFOrientation(t *testing.T) {
 	var input bytes.Buffer
-	if err := png.Encode(&input, makeOrientationFixture()); err != nil {
+	if err := jpeg.Encode(&input, makeOrientationFixture(), &jpeg.Options{Quality: 95}); err != nil {
 		t.Fatal(err)
 	}
-	source := addPNGEXIFChunk(input.Bytes(), makeEXIFOrientationTIFF(6))
+	source := addJPEGEXIFSegment(input.Bytes(), makeEXIFOrientationTIFF(6))
 
-	result, err := ProcessImage(source, in.FormatPNG, ProcessOptions{})
+	result, err := ProcessImage(source, in.FormatJPEG, ProcessOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,8 +158,10 @@ func TestProcessPNGAppliesEmbeddedEXIFOrientation(t *testing.T) {
 	if result.Report.Processing.OrientationValue != 6 {
 		t.Fatalf("reported orientation %d, want 6", result.Report.Processing.OrientationValue)
 	}
-	if result.Report.Processing.OutputWidth != 3 || result.Report.Processing.OutputHeight != 2 {
-		t.Fatalf("orientation was not applied: output is %dx%d", result.Report.Processing.OutputWidth, result.Report.Processing.OutputHeight)
+	if result.Report.Processing.OutputFormat != string(in.FormatJPEG) ||
+		result.Report.Processing.OutputWidth != 3 ||
+		result.Report.Processing.OutputHeight != 2 {
+		t.Fatalf("orientation was not applied: %#v", result.Report.Processing)
 	}
 	if _, err := exiflib.Parse(result.Content); !errors.Is(err, exiflib.ErrNoExif) {
 		t.Fatalf("sanitized output still contains EXIF: %v", err)
