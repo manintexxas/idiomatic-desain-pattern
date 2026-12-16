@@ -158,8 +158,8 @@ func validateOutputPaths(inputPath, imagePath, metadataPath string) error {
 	if err != nil {
 		return fmt.Errorf("resolve image output path: %w", err)
 	}
-	if samePath(inputAbs, imageAbs) {
-		return errors.New("sanitized image output must not overwrite the source image")
+	if samePath(inputAbs, imageAbs) || sameExistingFile(inputPath, imagePath) {
+		return errors.New("sanitized image output must not overwrite or alias the source image")
 	}
 	if metadataPath == "-" {
 		return nil
@@ -168,17 +168,23 @@ func validateOutputPaths(inputPath, imagePath, metadataPath string) error {
 	if err != nil {
 		return fmt.Errorf("resolve metadata output path: %w", err)
 	}
-	if samePath(inputAbs, metadataAbs) {
-		return errors.New("metadata output must not overwrite the source image")
+	if samePath(inputAbs, metadataAbs) || sameExistingFile(inputPath, metadataPath) {
+		return errors.New("metadata output must not overwrite or alias the source image")
 	}
-	if samePath(imageAbs, metadataAbs) {
-		return errors.New("image and metadata outputs must use different paths")
+	if samePath(imageAbs, metadataAbs) || sameExistingFile(imagePath, metadataPath) {
+		return errors.New("image and metadata outputs must use different files")
 	}
 	return nil
 }
 
 func samePath(left, right string) bool {
 	return filepath.Clean(left) == filepath.Clean(right)
+}
+
+func sameExistingFile(left, right string) bool {
+	leftInfo, leftErr := os.Stat(left)
+	rightInfo, rightErr := os.Stat(right)
+	return leftErr == nil && rightErr == nil && os.SameFile(leftInfo, rightInfo)
 }
 
 func writeOutputAtomic(path string, content []byte, overwrite bool) error {
@@ -207,6 +213,40 @@ func writeOutputAtomic(path string, content []byte, overwrite bool) error {
 	}
 
 	if overwrite {
+		if err := os.Rename(temporaryPath, path); err == nil {
+			return nil
+		}
+		// Windows does not replace an existing destination with Rename. Move the
+		// previous file aside first and restore it if publishing the new file fails.
+		if info, statErr := os.Lstat(path); statErr == nil {
+			if info.IsDir() {
+				return errors.New("output path is a directory")
+			}
+			backup, backupErr := os.CreateTemp(directory, ".secureimage-backup-*")
+			if backupErr != nil {
+				return backupErr
+			}
+			backupPath := backup.Name()
+			if closeErr := backup.Close(); closeErr != nil {
+				_ = os.Remove(backupPath)
+				return closeErr
+			}
+			if removeErr := os.Remove(backupPath); removeErr != nil {
+				return removeErr
+			}
+			if moveErr := os.Rename(path, backupPath); moveErr != nil {
+				return moveErr
+			}
+			if publishErr := os.Rename(temporaryPath, path); publishErr != nil {
+				if restoreErr := os.Rename(backupPath, path); restoreErr != nil {
+					return fmt.Errorf("publish failed: %v; restoring previous output failed: %w", publishErr, restoreErr)
+				}
+				return publishErr
+			}
+			return os.Remove(backupPath)
+		} else if !errors.Is(statErr, os.ErrNotExist) {
+			return statErr
+		}
 		return os.Rename(temporaryPath, path)
 	}
 	// Linking a same-directory temporary file publishes atomically without replacing
