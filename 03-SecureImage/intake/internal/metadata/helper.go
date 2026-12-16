@@ -13,7 +13,7 @@ func EXIFWarningFinding(code, field string, err error) *MetadataFinding {
 		Severity: SeverityWarning,
 		Field:    field,
 		Sources:  []MetadataSource{SourceEXIF},
-		Message:  err,
+		Message:  err.Error(),
 	}
 }
 

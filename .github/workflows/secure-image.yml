@@ -1,0 +1,36 @@
+name: secure-image
+
+on:
+  push:
+    paths:
+      - "03-SecureImage/**"
+      - ".github/workflows/secure-image.yml"
+  pull_request:
+    paths:
+      - "03-SecureImage/**"
+      - ".github/workflows/secure-image.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: 03-SecureImage/go.mod
+      - name: Download dependencies
+        working-directory: 03-SecureImage
+        run: go mod download
+      - name: Verify changed Go files are formatted
+        run: |
+          files="03-SecureImage/cmd/secureimage/main.go 03-SecureImage/intake/engine/exif.go 03-SecureImage/intake/internal/metadata/type.go 03-SecureImage/intake/internal/metadata/rawInput.go 03-SecureImage/intake/internal/metadata/helper.go 03-SecureImage/intake/internal/metadata/extract.go 03-SecureImage/intake/internal/metadata/gps.go 03-SecureImage/intake/internal/metadata/exif_test.go"
+          test -z "$(gofmt -l $files)"
+      - name: Run tests
+        working-directory: 03-SecureImage
+        run: go test ./...
+      - name: Run static analysis
+        working-directory: 03-SecureImage
+        run: go vet ./...

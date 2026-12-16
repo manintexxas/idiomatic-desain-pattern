@@ -2,4 +2,7 @@ module 03-SecureImage
 
 go 1.27.1
 
-require golang.org/x/image v0.48.0 // indirect
+require (
+	github.com/jotadrilo/exif v0.1.0
+	golang.org/x/image v0.48.0
+)
