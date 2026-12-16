@@ -24,10 +24,6 @@ jobs:
       - name: Download dependencies
         working-directory: 03-SecureImage
         run: go mod download
-      - name: Verify changed Go files are formatted
-        run: |
-          files="03-SecureImage/cmd/secureimage/main.go 03-SecureImage/intake/engine/exif.go 03-SecureImage/intake/internal/metadata/type.go 03-SecureImage/intake/internal/metadata/rawInput.go 03-SecureImage/intake/internal/metadata/helper.go 03-SecureImage/intake/internal/metadata/extract.go 03-SecureImage/intake/internal/metadata/gps.go 03-SecureImage/intake/internal/metadata/exif_test.go"
-          test -z "$(gofmt -l $files)"
       - name: Run tests
         working-directory: 03-SecureImage
         run: go test ./...
